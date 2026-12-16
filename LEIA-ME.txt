@@ -54,3 +54,14 @@ USO NO DIA A DIA
   da lua/sol alterna tema claro/escuro). Botão "⋯" no topo: Exportar Excel, Backup, ocultar o
   resumo do dia e instalar como aplicativo.
   Celular: barra inferior com Tabela, Follow, BI, 3D e Menu (abre todas as telas).
+
+SENHA ESQUECIDA / TROCAR SENHA
+  Na tela de entrada: "Esqueci minha senha" -> informe o e-mail -> chega um link (vale 1 hora)
+  -> o link abre o app na tela "Criar nova senha".
+  Já dentro do app: botão "Trocar senha" no rodapé do menu, ao lado de "Sair".
+  Para o link funcionar, no Supabase: Authentication -> URL Configuration ->
+    Site URL: https://gergallo.github.io/processos-iveco-app/
+    Redirect URLs: https://gergallo.github.io/processos-iveco-app/**
+  Plano B (sem e-mail), no SQL Editor do Supabase:
+    update auth.users set encrypted_password = crypt('NovaSenha123', gen_salt('bf'))
+    where email = 'email@da.pessoa';

@@ -499,3 +499,6 @@ pre.resumo{white-space:pre-wrap;background:var(--surface2);border:1px solid var(
 .a3-clg{display:grid;gap:6px}.a3-clrow{display:grid;grid-template-columns:1.4fr 1.6fr 70px 80px auto;gap:8px;align-items:center}
 .a3-clrow select,.a3-clrow input[type=number]{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--ink);font:inherit;min-width:0}
 @media (max-width:600px){.a3-clrow{grid-template-columns:1fr 1fr}}
+.nv-box .nv-link{background:none;color:#0B6A84;font-weight:600;padding:4px;text-decoration:underline}
+.nv-box [hidden]{display:none!important}
+.nv-msg.ok{color:#1C7F46}

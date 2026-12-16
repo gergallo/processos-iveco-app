@@ -96,7 +96,7 @@ function renderTab(){
       <button class="btn" type="button" id="tb-xls">Exportar Excel</button></div>
     ${TB.verExc?'<div class="tb-aviso">Mostrando os containers excluídos da lista. Marque e clique em <b>Restaurar</b> para trazê-los de volta.</div>':""}
     <div class="tb-wrap"><table class="tb"><thead><tr><th class="tb-i">#</th><th class="tb-ck"><input type="checkbox" id="tb-all" aria-label="Marcar todos" ${rows.length&&rows.every(r=>TB.sel.has(r.cn))?"checked":""}></th>${th("cn","Container")}${th("proc","Processo")}${th("dia","Data")}${th("prog","Programado para")}${th("st","Status")}${th("pos","Última posição")}${th("prev","Previsão de chegada")}<th class="tb-x"></th></tr></thead>
-      <tbody>${rows.map((r,i)=>`<tr class="${/MANUTEN/i.test(String(r.st))?"tb-man":/SEM VE[IÍ]CULO/i.test(String(r.st))?"tb-sv":/^(ENTREGUE|AGUARDANDO DESCARGA)$/i.test(String(r.st).trim())?"tb-ok":""}"><td class="tb-i">${i+1}</td><td class="tb-ck"><input type="checkbox" data-cn="${esc(r.cn)}" ${TB.sel.has(r.cn)?"checked":""} aria-label="Selecionar ${esc(r.cn)}"></td><td class="mono"><span class="tb-dot" style="background:${COR[r.tone]||"var(--muted)"}"></span>${esc(r.cn)}${r.crit?`<span class="tb-sir" title="Processo crítico · ${esc(r.crit)}" aria-label="Processo crítico">🚨</span>`:""}</td><td>${r.proc?`<span class="tb-pr ${r.proc==="OVADO"?"ov":"de"}">${r.proc==="OVADO"?"Ovado":"Desovado"}</span>`:"—"}</td><td>${r.dia?r.dia.slice(8,10)+"/"+r.dia.slice(5,7):"—"}</td><td>${esc(r.progTxt)}</td><td>${esc(r.st)}</td><td>${esc(r.pos)}${r.posEm?`<span class="sub"> · ${esc(r.posEm)}</span>`:""}</td><td class="${r.tipoPrev}">${esc(r.prevTxt)}${r.tipoPrev==="chegou"?' <span class="sub">(chegou)</span>':""}${r.olho?'<span class="tb-olho" title="Previsão de chegada depois das 23:00 do dia programado" aria-label="Atenção: chegada depois das 23h">⚠️</span>':""}</td><td class="tb-x"><button type="button" data-x="${esc(r.cn)}" title="${TB.verExc?"Restaurar na lista":"Excluir da lista"}">${TB.verExc?"↩":"✕"}</button></td></tr>`).join("")||`<tr><td colspan="10" class="tb-vz">${TB.verExc?"Nenhum container excluído nessas datas.":"Nenhum container nas datas escolhidas."}</td></tr>`}</tbody></table></div>`;
+      <tbody>${rows.map((r,i)=>`<tr class="${/MANUTEN/i.test(String(r.st))?"tb-man":/SEM VE[IÍ]CULO/i.test(String(r.st))?"tb-sv":/^(ENTREGUE|AGUARDANDO DESCARGA)$/i.test(String(r.st).trim())?"tb-ok":""}"><td class="tb-i">${i+1}</td><td class="tb-ck"><input type="checkbox" data-cn="${esc(r.cn)}" ${TB.sel.has(r.cn)?"checked":""} aria-label="Selecionar ${esc(r.cn)}"></td><td class="mono"><span class="tb-dot" style="background:${COR[r.tone]||"var(--muted)"}"></span>${esc(r.cn)}${r.crit?`<span class="tb-sir" title="Processo crítico · ${esc(r.crit)}" aria-label="Processo crítico">🚨</span>`:""}${evolSet().has(r.cn)?`<span class="tb-sir" title="Sem evolução no percurso desde a última importação" aria-label="Sem evolução">🚧</span>`:""}</td><td>${r.proc?`<span class="tb-pr ${r.proc==="OVADO"?"ov":"de"}">${r.proc==="OVADO"?"Ovado":"Desovado"}</span>`:"—"}</td><td>${r.dia?r.dia.slice(8,10)+"/"+r.dia.slice(5,7):"—"}</td><td>${esc(r.progTxt)}</td><td>${esc(r.st)}</td><td>${esc(r.pos)}${r.posEm?`<span class="sub"> · ${esc(r.posEm)}</span>`:""}</td><td class="${r.tipoPrev}">${esc(r.prevTxt)}${r.tipoPrev==="chegou"?' <span class="sub">(chegou)</span>':""}${r.olho?'<span class="tb-olho" title="Previsão de chegada depois das 23:00 do dia programado" aria-label="Atenção: chegada depois das 23h">⚠️</span>':""}</td><td class="tb-x"><button type="button" data-x="${esc(r.cn)}" title="${TB.verExc?"Restaurar na lista":"Excluir da lista"}">${TB.verExc?"↩":"✕"}</button></td></tr>`).join("")||`<tr><td colspan="10" class="tb-vz">${TB.verExc?"Nenhum container excluído nessas datas.":"Nenhum container nas datas escolhidas."}</td></tr>`}</tbody></table></div>`;
   const pop=el.querySelector("#tb-pop"), bt=el.querySelector("#tb-d");
   bt.onclick=e=>{ e.stopPropagation(); pop.hidden=!pop.hidden; bt.setAttribute("aria-expanded",String(!pop.hidden)); };
   pop.onclick=e=>e.stopPropagation();
@@ -1106,7 +1106,7 @@ function parseVal(v){
   if(typeof v==="number"){ if(v>0 && v<1){ const t=Math.round(v*1440); return {time:pad(Math.floor(t/60))+":"+pad(t%60)}; } if(v>20000 && v<80000) return {iso:serialToIso(v)}; return null; }
   if(v instanceof Date) return {iso:iso(v)};
   const s=String(v).trim(); let m;
-  if((m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::\d{2})?)?$/))){ let y=+m[3]; if(y<100) y+=2000; return {iso:y+"-"+pad(m[2])+"-"+pad(m[1])+"T"+pad(m[4]||0)+":"+pad(m[5]||0)}; }
+  if((m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::\d{2})?)?$/))){ let y=+m[3]; if(y<100) y+=2000; let dd=+m[1], mm=+m[2]; if(mm>12&&dd<=12){ const x=dd; dd=mm; mm=x; } if(mm<1||mm>12||dd<1||dd>31) return null; return {iso:y+"-"+pad(mm)+"-"+pad(dd)+"T"+pad(m[4]||0)+":"+pad(m[5]||0)}; }
   if((m=s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2}))?/))) return {iso:m[1]+"-"+m[2]+"-"+m[3]+"T"+(m[4]||"00")+":"+(m[5]||"00")};
   if((m=s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/))) return {time:pad(m[1])+":"+m[2]};
   return null;
@@ -1179,7 +1179,7 @@ function render(){
   renderDias();
   const all = linhasComp();
   const scoped = all.filter(r => !state.dia || dia(r.p.necessidade)===state.dia);
-  renderKpis(scoped); renderInsights(scoped);
+  renderEvol(); renderKpis(scoped); renderInsights(scoped);
   const rows = filtra(all, r => [r.p.container, r.f&&r.f.motorista, r.f&&r.f.placa_cavalo, r.f&&r.f.localizacao, r.p.solicitante, r.p.navio].join(" "));
   $("#c-comp").textContent = rows.length;
   renderComp(rows); renderTl(rows); renderFora(); renderProg(); renderInd(); renderCrit(); renderRod(); renderBI(); renderAnim(); renderTab(); renderFC();
@@ -2365,10 +2365,93 @@ function withHist(novo, antigo, t, orig){
   const h = (antigo && Array.isArray(antigo.hist)) ? antigo.hist.slice() : [];
   const e = histEntry(novo,t,orig), last=h[h.length-1];
   if(!last || last.status!==e.status || last.loc!==e.loc || last.prev!==e.prev || last.cheg!==e.cheg) h.push(e);
-  else if(e.orig==="planilha") h[h.length-1] = Object.assign({}, last, {t:e.t, orig:"planilha"});
+  else if(e.orig==="planilha") h[h.length-1] = Object.assign({}, last, {t:e.t, t0:last.t0||last.t, orig:"planilha"});
   novo.hist = h.slice(-48); return novo;
 }
-async function gravar(parsed){
+/* ---------- evolução entre importações: veículos que não avançaram no percurso ---------- */
+const locChave = s => norm(String(s||"").replace(/\s*AGUARDANDO.*$/i,"")).replace(/[^A-Z0-9]/g,"");
+function emRota(f){ if(!f) return false; const pl=String(f.placa_cavalo||"").trim();
+  if(!pl||/^[-–—]+$/.test(pl)||/VAZIO/i.test(pl)) return false; if(f.chegada) return false;
+  return !/ENTREG|DESCARG|NO CLIENTE|ENVIAR PARA|CANCEL/i.test(String(f.status||"")); }
+function paradoDesde(f){ const h=(f&&f.hist)||[]; if(!h.length) return null; const k=locChave(f.localizacao); let d=null;
+  for(let i=h.length-1;i>=0;i--){ if(locChave(h[i].loc)!==k) break; d=h[i].t0||h[i].t; } return d; }
+function comparaEvolucao(pares, now){ // pares: [{novo, antigo}]
+  const itens=[]; let comparados=0, anterior=null;
+  for(const {novo,antigo} of pares){ if(!antigo||!emRota(novo)||!emRota(antigo)) continue; comparados++;
+    if(antigo.atualizadoEm&&(!anterior||antigo.atualizadoEm>anterior)) anterior=antigo.atualizadoEm;
+    if(locChave(novo.localizacao)!==locChave(antigo.localizacao)) continue;
+    itens.push({cn:novo.container, loc:novo.localizacao||"", status:novo.status||"", statusAntes:antigo.status||"",
+      prev:novo.prev_chegada||null, prevAntes:antigo.prev_chegada||null, antesEm:antigo.atualizadoEm||null, desde:paradoDesde(novo)||antigo.atualizadoEm||null}); }
+  return {em:now, anterior, comparados, itens};
+}
+/* ---------- painel "sem evolução" ---------- */
+function evolAtual(){ const e=state.evol; if(!e||!Array.isArray(e.itens)) return null;
+  // ignora veículos que já mudaram de posição ou saíram de rota depois da comparação (ex.: edição manual)
+  const itens=e.itens.filter(it=>{ const f=state.follow[it.cn]; return !f||(emRota(f)&&locChave(f.localizacao)===locChave(it.loc)); });
+  return Object.assign({},e,{itens}); }
+function evolMsg(ev){ if(!ev) return ""; if(!ev.anterior) return " Primeira importação com veículos em rota: a comparação de evolução começa na próxima.";
+  if(!ev.itens.length) return ` ✅ Todos os ${ev.comparados} veículos em rota avançaram desde a importação de ${fmt(ev.anterior)}.`;
+  return ` ⚠️ ${ev.itens.length} veículo${ev.itens.length>1?"s":""} sem evolução no percurso desde a importação de ${fmt(ev.anterior)}.`; }
+function evolBotao(el){ const ev=evolAtual(); if(!ev||!ev.itens.length) return; const box=el.querySelector("#imp-msg .msg"); if(!box) return;
+  const b=document.createElement("button"); b.type="button"; b.className="btn sm"; b.style.marginLeft="8px"; b.textContent="Ver veículos parados"; b.onclick=painelEvolucao; box.appendChild(b); }
+function evolDados(ev){ const now=new Date();
+  return ev.itens.map(it=>{ const f=state.follow[it.cn]||{}, p=state.prog[it.cn]||{}; const desde=it.desde?toD(it.desde):null;
+    const km=(()=>{ try{ return kmRestante(f); }catch(e){ return null; } })();
+    return { cn:it.cn, f, p, desde, parado:desde?(now-desde)/60000:null, km,
+      processo:(x=>x==="OVADO"?"Ovado":x==="DESOVADO"?"Desovado":"")(tbProc(p,f)),
+      loc:f.localizacao||it.loc, status:f.status||it.status, statusAntes:it.statusAntes,
+      prev:f.prev_chegada||it.prev, prevAntes:it.prevAntes, adiou:!!(it.prev&&it.prevAntes&&it.prev>it.prevAntes) }; })
+    .sort((a,b)=>(b.parado||0)-(a.parado||0)); }
+function evolSet(){ const e=evolAtual(); return new Set(e?e.itens.map(i=>i.cn):[]); }
+function renderEvol(){ const el=$("#evol"); if(!el) return; const ev=evolAtual();
+  if(!ev||!ev.anterior){ el.hidden=true; el.innerHTML=""; return; }
+  el.hidden=false;
+  if(!ev.itens.length){ el.className="evol ok"; el.innerHTML=`<span class="evol-ic">✅</span><div><b>Todos os veículos em rota avançaram</b><span>Comparação entre a importação de ${fmt(ev.anterior)} e a de ${fmt(ev.em)} · ${ev.comparados} veículo${ev.comparados===1?"":"s"} em rota</span></div>`; return; }
+  const L=evolDados(ev);
+  el.className="evol warn";
+  el.innerHTML=`<span class="evol-ic">🚧</span><div class="evol-t"><b>${L.length} veículo${L.length>1?"s":""} sem evolução no percurso</b>
+    <span>Mesma posição da importação anterior (${fmt(ev.anterior)} → ${fmt(ev.em)}) · de ${ev.comparados} em rota</span>
+    <div class="evol-chips">${L.slice(0,8).map(r=>`<span class="evol-c"><b class="mono">${esc(r.cn)}</b> ${esc(lugar(r.loc))}${r.parado!=null?` · há ${dur(r.parado).slice(1)}`:""}</span>`).join("")}${L.length>8?`<span class="evol-c">+${L.length-8}</span>`:""}</div></div>
+    <button class="btn" type="button" id="evol-ver">Ver detalhes</button>`;
+  el.querySelector("#evol-ver").onclick=painelEvolucao;
+}
+function painelEvolucao(){ const ev=evolAtual(); if(!ev) return; const L=evolDados(ev);
+  const pv=(a,b)=>a===b?fmt(a):`${fmt(b)} → <b>${fmt(a)}</b>`;
+  const linhas=L.map(r=>{ const f=r.f, p=r.p; return `<tr>
+    <td><div class="cn">${esc(r.cn)}</div>${isCrit(p)?`<span class="linha">${esc(p.criticidade)}</span>`:""}${r.processo?`<div class="sub">${r.processo}</div>`:""}</td>
+    <td>${esc(lugar(r.loc))}<div class="sub">${esc(r.status)}${r.statusAntes&&r.statusAntes!==r.status?` (antes: ${esc(r.statusAntes)})`:""}</div></td>
+    <td class="num"><b>${r.parado!=null?dur(r.parado).slice(1):"—"}</b><div class="sub">desde ${r.desde?fmt(r.desde):"—"}</div></td>
+    <td class="num">${r.prev||r.prevAntes?pv(r.prev,r.prevAntes):"—"}${r.adiou?`<div class="sub" style="color:var(--crit)">previsão adiada</div>`:""}</td>
+    <td class="num">${p.necessidade?fmt(p.necessidade):"—"}</td>
+    <td>${esc(f.local_entrega||p.planta||"—")}${r.km!=null?`<div class="sub">${Math.round(r.km)} km restantes</div>`:""}</td>
+    <td class="mono">${esc(f.placa_cavalo||"—")}<div class="sub">${esc(f.placa_reboque||"")}</div></td>
+    <td>${esc(f.motorista||"—")}<div class="sub">${esc(f.marca||"")}</div></td>
+    <td class="num">${f.inicio?fmt(f.inicio):"—"}</td></tr>`; }).join("");
+  openPanel(`<h3>🚧 Veículos sem evolução no percurso</h3>
+    <p>Comparação entre a importação de <b>${fmt(ev.anterior)}</b> e a de <b>${fmt(ev.em)}</b>: estes veículos estão em rota e continuam na mesma posição. ${L.length} de ${ev.comparados} veículos em rota.</p>
+    <div class="tbl-wrap" style="box-shadow:none;max-height:60vh;overflow:auto"><table style="min-width:1100px"><thead><tr>
+      <th>Container</th><th>Posição / status</th><th>Parado há</th><th>Previsão de chegada</th><th>Necessidade Iveco</th><th>Entrega</th><th>Placas</th><th>Motorista</th><th>Início da viagem</th></tr></thead>
+      <tbody>${linhas||`<tr><td colspan="9">Nenhum veículo parado.</td></tr>`}</tbody></table></div>
+    <div id="ev-msg"></div>
+    <div class="row"><button class="btn primary" id="ev-cp" type="button">Copiar lista</button><button class="btn" id="ev-xls" type="button">Exportar Excel</button><button class="btn ghost" id="ev-x" type="button" style="margin-left:auto">Fechar</button></div>`, el=>{
+    el.classList.add("wide");
+    el.querySelector("#ev-x").onclick=closePanel;
+    const msg=(t,ok)=>el.querySelector("#ev-msg").innerHTML=`<div class="msg ${ok?"ok":"err"}">${esc(t)}</div>`;
+    el.querySelector("#ev-cp").onclick=async()=>{
+      const txt=`*Veículos sem evolução no percurso*\nComparação ${fmt(ev.anterior)} → ${fmt(ev.em)}\n\n`+L.map(r=>`• *${r.cn}*${isCrit(r.p)?` 🚨 ${r.p.criticidade}`:""}\n  Posição: ${lugar(r.loc)} (${r.status})\n  Parado há ${r.parado!=null?dur(r.parado).slice(1):"—"} (desde ${r.desde?fmt(r.desde):"—"})\n  Previsão: ${fmt(r.prev)}${r.adiou?` (antes ${fmt(r.prevAntes)})`:""} · Necessidade: ${r.p.necessidade?fmt(r.p.necessidade):"—"}\n  Placa: ${r.f.placa_cavalo||"—"}${r.f.placa_reboque?" / "+r.f.placa_reboque:""} · Motorista: ${r.f.motorista||"—"}`).join("\n\n");
+      try{ await navigator.clipboard.writeText(txt); msg("Lista copiada. Cole no e-mail ou WhatsApp.",true); }catch(e){ msg("Não foi possível copiar neste navegador.",false); } };
+    el.querySelector("#ev-xls").onclick=async()=>{ if(typeof XLSX==="undefined"){ msg("Excel indisponível.",false); return; }
+      const aoa=[["Container","Criticidade","Processo","Posição atual","Status","Status anterior","Parado desde","Parado há","Previsão de chegada","Previsão anterior","Necessidade Iveco","Local de entrega","Km restantes","Placa cavalo","Placa reboque","Motorista","Marca","Início da viagem"]]
+        .concat(L.map(r=>[r.cn,r.p.criticidade||"",r.processo,lugar(r.loc),r.status,r.statusAntes,r.desde?fmt(r.desde):"",r.parado!=null?dur(r.parado).slice(1):"",r.prev?fmt(r.prev):"",r.prevAntes?fmt(r.prevAntes):"",r.p.necessidade?fmt(r.p.necessidade):"",r.f.local_entrega||"",r.km!=null?Math.round(r.km):"",r.f.placa_cavalo||"",r.f.placa_reboque||"",r.f.motorista||"",r.f.marca||"",r.f.inicio?fmt(r.f.inicio):""]));
+      const ws=XLSX.utils.aoa_to_sheet(aoa); ws["!cols"]=aoa[0].map(h=>({wch:Math.max(12,h.length+2)})); ws["!autofilter"]={ref:"A1:R"+aoa.length};
+      const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Sem evolução"); const buf=XLSX.write(wb,{type:"array",bookType:"xlsx"});
+      const d=new Date(), nome=`Veiculos_sem_evolucao_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.xlsx`;
+      const dl=await window.APP_SERVICOS?.use?.("downloads"); if(!dl){ msg("Download indisponível.",false); return; }
+      try{ await dl.save({filename:nome,data:new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}); msg("Planilha salva: "+nome,true); }catch(e){ if(e.code!=="declined") msg("Não foi possível exportar.",false); } };
+  });
+}
+
+async function gravar(parsed, substituir){
   if(!state.db) throw new Error("Sem conexão com a base. Recarregue a página.");
   const now=iso(new Date()); let nf=0, np=0;
   // Follow: as informações mais recentes ficam nas últimas linhas.
@@ -2377,7 +2460,9 @@ async function gravar(parsed){
   for(let i=parsed.follow.length-1;i>=0;i--){ const r=parsed.follow[i];
     const novos=r.ids.filter(c=>!vistos.has(c)); if(!novos.length){ ignoradas++; continue; }
     novos.forEach(c=>vistos.add(c)); recentes.push({ids:novos,o:r.o}); }
-  for(const r of recentes){ for(const f of buildFollow(r.ids,r.o,now)){ await state.db.doc("follow/"+f.container).set(withHist(f, state.follow[f.container])); nf++; } }
+  const pares=[];
+  for(const r of recentes){ for(const f of buildFollow(r.ids,r.o,now)){ const antigo=state.follow[f.container]; const novo=withHist(f, antigo); pares.push({novo, antigo}); await state.db.doc("follow/"+f.container).set(novo); nf++; } }
+  let evol=null; if(nf){ evol=comparaEvolucao(pares, now); try{ await state.db.doc("meta/evolucao").set(evol); }catch(e){} }
   // Programação: mesma regra do follow — vale a última linha lançada (a mais abaixo) de cada container.
   const progVistos=new Set(), progRecentes=[];
   for(let i=parsed.prog.length-1;i>=0;i--){ const r=parsed.prog[i]; if(progVistos.has(r.container)){ ignoradas++; continue; } progVistos.add(r.container); progRecentes.unshift(r); }
@@ -2386,8 +2471,13 @@ async function gravar(parsed){
     await state.db.doc("envios/"+k).set({dia:k, horarios:[...new Set([...atual, now])].sort()}); }
   const meta=Object.assign({}, state.meta); if(nf) meta.ultimoFollow=now; if(np) meta.ultimaProg=now;
   if(nf||np) await state.db.doc("meta/info").set(meta);
-  let cid={novas:[],falhas:[]}; try{ cid=await autoCidades(parsed.follow.map(r=>({localizacao:txt(r.o.localizacao)}))); }catch(e){}
-  return {nf,np,ignoradas,cid};
+  let cid={novas:[],falhas:[]}; try{ cid=await autoCidades(parsed.follow.map(r=>({localizacao:txt(r.o.localizacao)})).filter(x=>x.localizacao&&!/^\(?VAZIO\)?$|^[-–—]+$/i.test(x.localizacao))); }catch(e){}
+  let remP=0, remF=0;
+  if(substituir){
+    if(parsed.prog.length){ for(const id of Object.keys(state.prog)) if(!progVistos.has(id)){ await state.db.doc("prog/"+id).delete(); remP++; } }
+    if(nf){ const noArq=new Set(pares.map(x=>x.novo.container)); for(const id of Object.keys(state.follow)) if(!noArq.has(id)){ await state.db.doc("follow/"+id).delete(); remF++; } }
+  }
+  return {nf,np,ignoradas,cid,evol,remP,remF};
 }
 function gridFromText(t){
   const lines=t.replace(/\r/g,"").split("\n");
@@ -2417,15 +2507,16 @@ function painelImport(){
     <p>Copie a tabela do e-mail (follow de hora em hora ou programação da Iveco), inclusive a linha de cabeçalho, e cole abaixo. O tipo é reconhecido pelos títulos das colunas. Também dá para soltar a planilha .xlsx com as abas.</p>
     <textarea id="imp-txt" placeholder="ID (Nº CTRN/NºPROCESSO/NF)&#9;LOCAL DE ENTREGA&#9;STATUS GERAL&#9;LOCALIZAÇÃO&#9;…"></textarea>
     <div class="drop" id="imp-drop">Solte aqui o arquivo .xlsx ou <label style="color:var(--accent);cursor:pointer;text-decoration:underline">escolha o arquivo<input id="imp-file" type="file" accept=".xlsx,.xls,.xlsm,.csv" hidden></label></div>
+    <label class="chk" style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:4px 0"><input type="checkbox" id="imp-subst" checked style="margin-top:3px"><span><b>Substituir a base pelo arquivo</b> (só na planilha .xlsx): apaga da programação e do follow os containers que não estão no arquivo, para trabalhar só com as datas da planilha.</span></label>
     <div id="imp-msg"></div>
     <div class="row"><button class="btn primary" id="imp-go" type="button">Importar texto colado</button><button class="btn ghost" id="imp-x" type="button">Fechar</button></div>
     <p>A leitura começa pela última linha e sobe até a primeira (de baixo para cima), no follow e na programação: para cada container vale a última linha lançada (a mais abaixo), e as repetições acima dela são ignoradas. Containers já existentes são atualizados, e cada mudança de status, posição ou previsão fica no histórico do container.</p>`, el=>{
       const msg=(t,ok)=>{ el.querySelector("#imp-msg").innerHTML=`<div class="msg ${ok?"ok":"err"}">${esc(t)}</div>`; };
-      const run=async parsed=>{ if(!parsed.follow.length && !parsed.prog.length){ msg("Não encontrei cabeçalho de follow (STATUS GERAL) nem de programação (Expectativa na Planta). Copie a tabela junto com a linha de títulos.",false); return; }
-        try{ msg("Gravando…",true); const r=await gravar(parsed); msg(`${r.cid&&r.cid.novas.length?`Cidades novas adicionadas à rota: ${r.cid.novas.map(c=>c.nome+" ("+kmAte(NO[c.id],"sete")+" km até Sete Lagoas)").join(", ")}. `:""}${r.cid&&r.cid.falhas.length?`Não reconhecidas (informe na aba Rodovias): ${r.cid.falhas.join(", ")}. `:""}Importado: ${r.nf} containers de follow (vale a última linha lançada de cada) e ${r.np} da programação.${r.ignoradas?` ${r.ignoradas} linha${r.ignoradas>1?"s":""} repetida${r.ignoradas>1?"s":""} acima da última lançada ignorada${r.ignoradas>1?"s":""}.`:""}`,true); toast("Importação concluída"); }catch(e){ msg("Falha ao gravar: "+(e.message||e.code),false); } };
+      const run=async (parsed,ehArquivo)=>{ if(!parsed.follow.length && !parsed.prog.length){ msg("Não encontrei cabeçalho de follow (STATUS GERAL) nem de programação (Expectativa na Planta). Copie a tabela junto com a linha de títulos.",false); return; }
+        try{ msg("Gravando…",true); const r=await gravar(parsed, !!ehArquivo&&el.querySelector("#imp-subst").checked); msg(`${r.cid&&r.cid.novas.length?`Cidades novas adicionadas à rota: ${r.cid.novas.map(c=>c.nome+" ("+kmAte(NO[c.id],"sete")+" km até Sete Lagoas)").join(", ")}. `:""}${r.cid&&r.cid.falhas.length?`Não reconhecidas (informe na aba Rodovias): ${r.cid.falhas.join(", ")}. `:""}Importado: ${r.nf} containers de follow (vale a última linha lançada de cada) e ${r.np} da programação.${r.ignoradas?` ${r.ignoradas} linha${r.ignoradas>1?"s":""} repetida${r.ignoradas>1?"s":""} acima da última lançada ignorada${r.ignoradas>1?"s":""}.`:""}${r.remP||r.remF?` Base substituída pelo arquivo: ${r.remP} container${r.remP===1?"":"s"} antigo${r.remP===1?"":"s"} removido${r.remP===1?"":"s"} da programação e ${r.remF} do follow.`:""}${evolMsg(r.evol)}`,true); evolBotao(el); toast("Importação concluída"); }catch(e){ msg("Falha ao gravar: "+(e.message||e.code),false); } };
       el.querySelector("#imp-x").onclick=closePanel;
       el.querySelector("#imp-go").onclick=()=>{ const t=el.querySelector("#imp-txt").value; if(!t.trim()){ msg("Cole a tabela do e-mail no campo acima.",false); return;} run(parseGrid(gridFromText(t))); };
-      const file=async f=>{ if(!f) return; try{ const buf=await f.arrayBuffer(); if(typeof XLSX==="undefined") throw new Error("leitor de planilha não carregou"); run(gridsFromWorkbook(buf)); }catch(e){ msg("Não consegui ler o arquivo: "+e.message,false); } };
+      const file=async f=>{ if(!f) return; try{ const buf=await f.arrayBuffer(); if(typeof XLSX==="undefined") throw new Error("leitor de planilha não carregou"); run(gridsFromWorkbook(buf),true); }catch(e){ msg("Não consegui ler o arquivo: "+e.message,false); } };
       el.querySelector("#imp-file").onchange=e=>file(e.target.files[0]);
       const d=el.querySelector("#imp-drop");
       d.ondragover=e=>{e.preventDefault(); d.classList.add("over");}; d.ondragleave=()=>d.classList.remove("over");
@@ -3223,6 +3314,7 @@ render();
     if(!varreu){ varreu=true; setTimeout(()=>autoCidades(Object.values(state.follow)).then(r=>{ if(r.novas.length){ toast(`Cidades adicionadas à rota: ${r.novas.map(c=>c.nome).join(", ")}`); render(); } }),1500); } }, ()=>{});
   db.doc("meta/rodovias").onSnapshot(s=>{ state.rodMeta=s.exists?s.data():{}; render(); }, ()=>{});
   db.doc("meta/info").onSnapshot(s=>{ state.meta=s.exists? s.data() : {}; render(); }, ()=>{});
+  db.doc("meta/evolucao").onSnapshot(s=>{ state.evol=s.exists? s.data() : null; render(); }, ()=>{});
 })();
 try{ const bb=JSON.parse(localStorage.getItem("iveco.bi")||"null"); if(bb) state.bi=Object.assign(state.bi,bb);
   const b=state.bi; b.cn=Array.isArray(b.cn)?b.cn:[]; b.crit=Array.isArray(b.crit)?b.crit:(b.crit==="criticos"?["__crit__"]:A(b.crit)); b.dia=A(b.dia);

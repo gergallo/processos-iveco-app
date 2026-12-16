@@ -30,18 +30,56 @@
   let enviando=false;
   const esvazia=async()=>{ if(!NUVEM||enviando||!pend.length||!navigator.onLine) return; enviando=true;
     try{ while(pend.length){ await envia(pend[0]); pend.shift(); salvaPend(); } status("Nuvem · sincronizado"); }catch(e){ status(`Sem conexão · ${pend.length} alteração(ões) aguardando envio`); } enviando=false; };
-  const telaLogin=()=>new Promise(res=>{ const monta=()=>{ const ov=document.createElement("div"); ov.id="nv-login"; ov.innerHTML=`<form class="nv-box" autocomplete="on"><img src="icon-192.png" alt="" width="56" height="56"><h2>Controle Processos Iveco</h2><p>Entre com o e-mail e a senha que você recebeu.</p><label>E-mail<input type="email" name="email" autocomplete="username" required></label><label>Senha<input type="password" name="senha" autocomplete="current-password" required></label><button type="submit">Entrar</button><div class="nv-msg" role="status"></div></form>`;
-      document.body.appendChild(ov); const f=ov.querySelector("form"), m=ov.querySelector(".nv-msg"); f.email.focus();
-      f.onsubmit=async e=>{ e.preventDefault(); m.textContent="Entrando…"; const {data,error}=await sb.auth.signInWithPassword({email:f.email.value.trim(),password:f.senha.value});
-        if(error){ m.textContent=/Invalid login/i.test(error.message)?"E-mail ou senha incorretos.":"Não foi possível entrar: "+error.message; return; } ov.remove(); res(data.session); }; };
-    document.readyState==="loading"?document.addEventListener("DOMContentLoaded",monta):monta(); });
+  const erroTxt=err=>{ const s=String(err&&err.message||err||"");
+    if(/Invalid login/i.test(s)) return "E-mail ou senha incorretos.";
+    if(/fetch|network|Load failed|NetworkError/i.test(s)) return "Sem conexão com o servidor. Verifique a internet ou se o projeto no Supabase está pausado (Resume project).";
+    if(/rate limit|security purposes|seconds/i.test(s)) return "Muitos pedidos seguidos. Aguarde alguns minutos e tente de novo.";
+    if(/should be at least|weak|Password should/i.test(s)) return "Senha fraca: use pelo menos 6 caracteres.";
+    if(/same.*password|different from the old/i.test(s)) return "A nova senha precisa ser diferente da atual.";
+    return s; };
+  const caixa=html=>{ const ov=document.createElement("div"); ov.id="nv-login"; ov.innerHTML=`<form class="nv-box" autocomplete="on"><img src="icon-192.png" alt="" width="56" height="56">${html}<div class="nv-msg" role="status"></div></form>`; document.body.appendChild(ov); return ov; };
+  const aoCarregar=f=>document.readyState==="loading"?document.addEventListener("DOMContentLoaded",f):f();
+  /* definir nova senha (link do e-mail ou botão "Trocar senha") */
+  const telaNovaSenha=(titulo,podeCancelar)=>new Promise(res=>aoCarregar(()=>{
+    const ov=caixa(`<h2>${titulo}</h2><p>Escolha uma senha nova (mínimo 6 caracteres).</p><label>Nova senha<input type="password" name="s1" autocomplete="new-password" minlength="6" required></label><label>Repita a nova senha<input type="password" name="s2" autocomplete="new-password" minlength="6" required></label><button type="submit">Salvar nova senha</button>${podeCancelar?'<button type="button" class="nv-link" data-x>Cancelar</button>':""}`);
+    const f=ov.querySelector("form"), m=ov.querySelector(".nv-msg"); f.s1.focus();
+    const x=ov.querySelector("[data-x]"); if(x) x.onclick=()=>{ ov.remove(); res(false); };
+    f.onsubmit=async e=>{ e.preventDefault(); if(f.s1.value!==f.s2.value){ m.textContent="As duas senhas não são iguais."; return; }
+      m.textContent="Salvando…"; const {error}=await sb.auth.updateUser({password:f.s1.value});
+      if(error){ m.textContent=erroTxt(error); return; }
+      m.className="nv-msg ok"; m.textContent="Senha alterada! Use a nova senha nas próximas entradas."; setTimeout(()=>{ ov.remove(); res(true); },1600); }; }));
+  /* entrar + esqueci minha senha */
+  const telaLogin=aviso0=>new Promise(res=>aoCarregar(()=>{
+    const ov=caixa(`<div data-v="entrar"><h2>Controle Processos Iveco</h2><p>Entre com o e-mail e a senha que você recebeu.</p></div>
+      <div data-v="esqueci" hidden><h2>Recuperar senha</h2><p>Informe o seu e-mail. Vamos enviar um link para você criar uma senha nova.</p></div>
+      <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+      <label data-v="entrar">Senha<input type="password" name="senha" autocomplete="current-password"></label>
+      <button type="submit" data-v="entrar">Entrar</button><button type="submit" data-v="esqueci" hidden>Enviar link de recuperação</button>
+      <button type="button" class="nv-link" data-ir="esqueci" data-v="entrar">Esqueci minha senha</button><button type="button" class="nv-link" data-ir="entrar" data-v="esqueci" hidden>← Voltar para entrar</button>`);
+    const f=ov.querySelector("form"), m=ov.querySelector(".nv-msg"); let modo="entrar";
+    try{ f.email.value=localStorage.getItem("iveco.email")||""; }catch(e){}
+    const vai=v=>{ modo=v; m.textContent=""; m.className="nv-msg"; ov.querySelectorAll("[data-v]").forEach(el=>el.hidden=el.dataset.v!==v); f.senha.required=v==="entrar"; (v==="entrar"&&f.email.value?f.senha:f.email).focus(); };
+    ov.querySelectorAll("[data-ir]").forEach(b=>b.onclick=()=>vai(b.dataset.ir)); vai("entrar"); if(aviso0) m.textContent=aviso0;
+    f.onsubmit=async e=>{ e.preventDefault(); const email=f.email.value.trim(); try{ localStorage.setItem("iveco.email",email); }catch(e){}
+      if(modo==="esqueci"){ m.className="nv-msg"; m.textContent="Enviando…";
+        const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+        if(error){ m.textContent=erroTxt(error); return; }
+        m.className="nv-msg ok"; m.textContent="Pronto! Se este e-mail estiver cadastrado, chega em instantes um link para criar a senha nova (veja também o spam). O link vale por 1 hora."; return; }
+      m.className="nv-msg"; m.textContent="Entrando…"; const {data,error}=await sb.auth.signInWithPassword({email,password:f.senha.value});
+      if(error){ m.textContent=erroTxt(error); return; } ov.remove(); res(data.session); }; }));
   const baixaTudo=async()=>{ const novo=new Map(); for(let i=0;;i+=1000){ const {data,error}=await sb.from("docs").select("path,data").range(i,i+999); if(error) throw error; data.forEach(r=>novo.set(r.path,r.data)); if(data.length<1000) break; }
     pend.forEach(op=>op.del?novo.delete(op.path):novo.set(op.path,op.data)); mem=novo; await idbLimpa(); for(const [k,v] of mem) await idbPut(k,v); };
   const iniciaNuvem=async()=>{
+    const hs=new URLSearchParams(location.hash.replace(/^#/,"")), qs=new URLSearchParams(location.search);
+    const recuperando=hs.get("type")==="recovery"||qs.get("type")==="recovery";
+    let avisoLink=hs.get("error_description")||qs.get("error_description")||"";
+    if(avisoLink) avisoLink=/expired|invalid/i.test(avisoLink)?"O link de recuperação expirou ou já foi usado. Peça um novo em \"Esqueci minha senha\".":avisoLink;
     sb=window.supabase.createClient(CFG.url,CFG.chave,{auth:{persistSession:true,autoRefreshToken:true}});
     await idbTodos(); // mostra a última cópia enquanto conecta
     let {data:{session}}=await sb.auth.getSession();
-    if(!session&&navigator.onLine) session=await telaLogin();
+    if(location.hash||avisoLink) history.replaceState(null,"",location.pathname);
+    if(recuperando&&session) await telaNovaSenha("Criar nova senha",false);
+    if(!session&&navigator.onLine) session=await telaLogin(avisoLink);
     eu=session&&session.user;
     if(!eu){ status("Sem internet · mostrando a última cópia salva"); editor=false; return; }
     try{ const {data}=await sb.from("editores").select("email").eq("email",eu.email).maybeSingle(); editor=!!data; }catch(e){ editor=false; }
@@ -52,8 +90,9 @@
     addEventListener("online",()=>{ esvazia(); baixaTudo().then(avisaTudo).catch(()=>{}); });
     addEventListener("offline",()=>status("Sem internet · usando a cópia salva"));
     setInterval(esvazia,30000); esvazia();
-    const marca=()=>{ document.body.classList.toggle("nv-leitura",!editor); const bar=document.createElement("div"); bar.className="nv-user"; bar.innerHTML=`<span>👤 ${eu.email}${editor?"":" · <b>somente leitura</b>"}</span><button type="button">Sair</button>`;
-      bar.querySelector("button").onclick=async()=>{ await sb.auth.signOut(); await idbLimpa(); try{ localStorage.removeItem(PK); }catch(e){} location.reload(); };
+    const marca=()=>{ document.body.classList.toggle("nv-leitura",!editor); const bar=document.createElement("div"); bar.className="nv-user"; bar.innerHTML=`<span>👤 ${eu.email}${editor?"":" · <b>somente leitura</b>"}</span><button type="button" data-senha>Trocar senha</button><button type="button" data-sair>Sair</button>`;
+      bar.querySelector("[data-senha]").onclick=()=>telaNovaSenha("Trocar senha",true);
+      bar.querySelector("[data-sair]").onclick=async()=>{ await sb.auth.signOut(); await idbLimpa(); try{ localStorage.removeItem(PK); }catch(e){} location.reload(); };
       const c=document.querySelector(".conn"); (c&&c.parentNode||document.body).appendChild(bar); };
     document.readyState==="loading"?document.addEventListener("DOMContentLoaded",marca):marca();
   };
