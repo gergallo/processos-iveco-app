@@ -5,7 +5,7 @@
   const le=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } };
 
   /* título da página conforme a aba */
-  const GRUPO={tab:"Operação",fc:"Operação",crit:"Operação",comp:"Operação",bi:"Painéis",anim:"Painéis",tl:"Painéis",ind:"Painéis",prog:"Cadastros",fora:"Cadastros",rod:"Cadastros"};
+  const GRUPO={tab:"Operação",fc:"Operação",crit:"Operação",comp:"Operação",bi:"Painéis",pxr:"Painéis",anim:"Painéis",tl:"Painéis",ind:"Painéis",prog:"Cadastros",fora:"Cadastros",rod:"Cadastros"};
   function titulo(){
     const b=$('.sb-nav .tab[aria-selected="true"]'); if(!b) return;
     const t=b.querySelector(".t").textContent; $("#sh-titulo").textContent=t; $("#sh-grupo").textContent=GRUPO[b.dataset.tab]||"";

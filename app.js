@@ -1182,7 +1182,7 @@ function render(){
   renderEvol(); renderKpis(scoped); renderInsights(scoped);
   const rows = filtra(all, r => [r.p.container, r.f&&r.f.motorista, r.f&&r.f.placa_cavalo, r.f&&r.f.localizacao, r.p.solicitante, r.p.navio].join(" "));
   $("#c-comp").textContent = rows.length;
-  renderComp(rows); renderTl(rows); renderFora(); renderProg(); renderInd(); renderCrit(); renderRod(); renderBI(); renderAnim(); renderTab(); renderFC();
+  renderComp(rows); renderTl(rows); renderFora(); renderProg(); renderInd(); renderPxr(); renderCrit(); renderRod(); renderBI(); renderAnim(); renderTab(); renderFC();
   /* resumo aberto: refaz com os dados novos (se o texto não foi editado) */
   if(window.__gerAtu){ clearTimeout(window.__gerT); window.__gerT=setTimeout(()=>{ const t=document.querySelector("#g-txt"); if(window.__gerAtu&&!(t&&t.dataset.editado)) window.__gerAtu(); },1500); }
 }
@@ -2252,6 +2252,64 @@ function calcInd(periodo){
     porto,lead:media(lead),nLead:lead.length,erroPrimeira:media(erro1),erroUltima:media(erroN),nErro:erro1.length,divergencia:comDp.length?div.length/comDp.length:null,nDiv:div.length,nDp:comDp.length,
     buckets,dias,grupos,env};
 }
+/* ---------- Programado × Realizado por data (cards) ---------- */
+const PXR={per:(()=>{ try{ return localStorage.getItem("iveco.pxr.per")||"14"; }catch(e){ return "14"; } })(), dest:"", aberto:null};
+function pxrDados(){ const now=new Date(), hoje=iso(now).slice(0,10);
+  const rows=biLinhas().filter(r=>r.nd&&(!PXR.dest||r.dest===PXR.dest));
+  let ini=null; if(PXR.per!=="tudo"){ const d=new Date(now); d.setDate(d.getDate()-(+PXR.per-1)); ini=iso(d).slice(0,10); }
+  const por={};
+  rows.forEach(r=>{ const d=dia(r.need); if(ini&&d<ini) return; (por[d]=por[d]||[]).push(r); });
+  return Object.keys(por).sort().reverse().map(d=>{ const L=por[d], prog=L.filter(r=>r.p), extra=L.filter(r=>!r.p);
+    const chegou=r=>!!(r.f&&r.f.chegada&&r.carga!=="betim");
+    const real=prog.filter(chegou), ok=real.filter(r=>toD(r.f.chegada)<=r.nd), late=real.filter(r=>toD(r.f.chegada)>r.nd);
+    const pend=prog.filter(r=>!chegou(r)), trans=pend.filter(r=>r.carga==="transito"), porto=pend.filter(r=>r.carga==="porto"||r.carga==="betim"), semv=pend.filter(r=>r.carga==="semveic");
+    const risco=pend.filter(r=>r.tone==="crit"||r.tone==="warn");
+    const sub=dest=>{ const p=prog.filter(r=>r.dest===dest); return {p:p.length, r:p.filter(chegou).length}; };
+    return {d, hoje:d===hoje, futuro:d>hoje, L, prog, extra, real, ok, late, pend, trans, porto, semv, risco, bt:sub("Betim"), sl:sub("Sete Lagoas"),
+      ader:prog.length?ok.length/prog.length:null, exec:prog.length?real.length/prog.length:null}; });
+}
+function renderPxr(){ const el=$("#v-pxr"); if(!el||el.hidden) return;
+  const D=pxrDados(), pc=v=>v==null?"—":Math.round(v*100)+"%";
+  const tot=D.reduce((a,x)=>{ a.p+=x.prog.length; a.r+=x.real.length; a.ok+=x.ok.length; a.late+=x.late.length; a.pend+=x.pend.length; return a; },{p:0,r:0,ok:0,late:0,pend:0});
+  const DS=["dom","seg","ter","qua","qui","sex","sáb"];
+  const seg=(n,t,cls)=>n?`<span class="pxr-s ${cls}" style="flex:${n}" title="${t}: ${n}"></span>`:"";
+  const card=x=>{ const dt=new Date(x.d+"T12:00"), n=x.prog.length, cor=x.ader==null?"":x.ader>=.9?"ok":x.ader>=.7?"warn":"crit";
+    return `<article class="pxr-card ${x.hoje?"hoje":""}" data-d="${x.d}" tabindex="0" role="button" aria-label="Detalhes de ${diaBR(x.d)}">
+      <header><div><b>${pad(dt.getDate())}/${pad(dt.getMonth()+1)}</b> <span>${DS[dt.getDay()]}</span></div>${x.hoje?'<em class="pxr-tag">Hoje</em>':x.futuro?'<em class="pxr-tag fut">Programado</em>':""}</header>
+      <div class="pxr-nums"><div><small>Programado</small><strong>${n}</strong></div><div><small>Realizado</small><strong>${x.real.length}</strong></div><div class="pxr-ad ${x.futuro&&!x.real.length?"":cor}"><small>No prazo</small><strong>${x.futuro&&!x.real.length?"—":pc(x.ader)}</strong></div></div>
+      <div class="pxr-bar">${seg(x.ok.length,"No prazo","ok")}${seg(x.late.length,"Chegou com atraso","crit")}${seg(x.trans.length,"Em trânsito","info")}${seg(x.porto.length,"Porto / Betim","warn")}${seg(x.semv.length,"Sem veículo","mut")}${n?"":'<span class="pxr-s vazio" style="flex:1"></span>'}</div>
+      <ul class="pxr-leg">
+        <li><i class="ok"></i>No prazo <b>${x.ok.length}</b></li><li><i class="crit"></i>Com atraso <b>${x.late.length}</b></li>
+        <li><i class="info"></i>Em trânsito <b>${x.trans.length}</b></li><li><i class="warn"></i>Porto/Betim <b>${x.porto.length}</b></li>
+        <li><i class="mut"></i>Sem veículo <b>${x.semv.length}</b></li>${x.risco.length?`<li class="risco">⚠️ Em risco <b>${x.risco.length}</b></li>`:""}
+      </ul>
+      <footer><span>Betim ${x.bt.r}/${x.bt.p}</span><span>Sete Lagoas ${x.sl.r}/${x.sl.p}</span>${x.extra.length?`<span title="No follow sem estar na programação">+${x.extra.length} fora da prog.</span>`:""}</footer>
+    </article>`; };
+  el.innerHTML=`<div class="pxr-top">
+      <div class="pxr-tit"><h2>Programado × Realizado por dia</h2><span>Realizado = chegou no cliente · No prazo = chegada até a necessidade da Iveco · datas da mais recente para a mais antiga</span></div>
+      <div class="pxr-ctl"><select id="pxr-per" aria-label="Período">${[["7","Últimos 7 dias"],["14","Últimos 14 dias"],["30","Últimos 30 dias"],["tudo","Todas as datas"]].map(([v,t])=>`<option value="${v}" ${PXR.per===v?"selected":""}>${t}</option>`).join("")}</select>
+      <select id="pxr-dest" aria-label="Planta"><option value="">Todas as plantas</option><option ${PXR.dest==="Betim"?"selected":""}>Betim</option><option ${PXR.dest==="Sete Lagoas"?"selected":""}>Sete Lagoas</option></select></div>
+    </div>
+    <div class="pxr-sum"><div><small>Programado no período</small><b>${tot.p}</b></div><div><small>Realizado</small><b>${tot.r}</b><span>${pc(tot.p?tot.r/tot.p:null)} do programado</span></div><div><small>No prazo</small><b class="ok">${tot.ok}</b><span>${pc(tot.p?tot.ok/tot.p:null)} de aderência</span></div><div><small>Com atraso</small><b class="crit">${tot.late}</b></div><div><small>Pendentes</small><b>${tot.pend}</b></div><div><small>Dias</small><b>${D.length}</b></div></div>
+    ${D.length?`<div class="pxr-grid">${D.map(card).join("")}</div>`:`<div class="empty">Nenhuma data com programação no período. Importe a planilha ou escolha "Todas as datas".</div>`}`;
+  el.querySelector("#pxr-per").onchange=e=>{ PXR.per=e.target.value; try{ localStorage.setItem("iveco.pxr.per",PXR.per); }catch(_){} renderPxr(); };
+  el.querySelector("#pxr-dest").onchange=e=>{ PXR.dest=e.target.value; renderPxr(); };
+  el.querySelectorAll(".pxr-card").forEach(c=>{ const go=()=>pxrPainel(D.find(x=>x.d===c.dataset.d)); c.onclick=go; c.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } }; });
+}
+function pxrPainel(x){ if(!x) return;
+  const sit=r=>{ if(r.f&&r.f.chegada&&r.carga!=="betim") return toD(r.f.chegada)<=r.nd?["ok","No prazo"]:["crit","Com atraso"]; return r.carga==="transito"?["info","Em trânsito"]:r.carga==="semveic"?["mut","Sem veículo"]:r.carga==="betim"?["warn","Em Betim"]:["warn","No porto"]; };
+  const ordem={crit:0,warn:1,info:2,mut:3,ok:4};
+  const L=[...x.prog].sort((a,b)=>ordem[sit(a)[0]]-ordem[sit(b)[0]]||String(a.need).localeCompare(String(b.need)));
+  openPanel(`<h3>Programado × Realizado · ${diaBR(x.d)}</h3>
+    <p>${x.prog.length} programados · ${x.real.length} realizados (${x.ok.length} no prazo, ${x.late.length} com atraso) · ${x.pend.length} pendentes. Clique num container para abrir o follow.</p>
+    <div class="tbl-wrap" style="box-shadow:none;max-height:62vh;overflow:auto"><table style="min-width:760px"><thead><tr><th>Container</th><th>Situação</th><th>Necessidade</th><th>Chegada / previsão</th><th>Diferença</th><th>Planta</th><th>Posição</th></tr></thead><tbody>
+    ${L.map(r=>{ const [c,t]=sit(r), ref=r.f&&r.f.chegada?r.f.chegada:(r.f&&r.f.prev_chegada)||null; return `<tr data-cn="${esc(r.cn)}" tabindex="0"><td><div class="cn">${esc(r.cn)}</div>${r.crit?`<span class="linha">${esc(r.crit)}</span>`:""}</td>
+      <td><span class="pxr-pill ${c}">${t}</span></td><td class="num">${fmt(r.need)}</td><td class="num">${ref?fmt(ref):"—"}${r.f&&!r.f.chegada&&ref?'<div class="sub">previsão</div>':""}</td>
+      <td class="num">${r.gap==null?"—":r.gap<=0?'<span style="color:var(--ok)">no prazo</span>':`<span style="color:var(--crit)">${dur(r.gap)}</span>`}</td><td>${esc(r.dest)}</td><td>${esc(r.f?lugar(r.f.localizacao||""):"—")}</td></tr>`; }).join("")||`<tr><td colspan="7">Nenhum container programado.</td></tr>`}
+    </tbody></table></div>
+    <div class="row"><button class="btn ghost" id="pxr-x" type="button">Fechar</button></div>`, el=>{ el.classList.add("wide"); el.querySelector("#pxr-x").onclick=closePanel; });
+}
+
 function renderInd(){
   const el=$("#v-ind"); if(el.hidden) return;
   const I=calcInd(state.periodo), now=new Date();
@@ -3278,12 +3336,13 @@ async function exportar(){
 /* ---------- eventos ---------- */
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
   state.tab=b.dataset.tab; document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected", String(x===b)));
-  ["tab","fc","bi","anim","crit","comp","tl","fora","prog","rod","ind"].forEach(k=>$("#v-"+k).hidden = k!==state.tab);
+  ["tab","fc","bi","anim","crit","comp","tl","fora","prog","rod","ind","pxr"].forEach(k=>{ const v=$("#v-"+k); if(v) v.hidden = k!==state.tab; });
   $("#f-sit").hidden = !(state.tab==="comp"||state.tab==="tl");
   $("#w-socrit").hidden = !(state.tab==="comp"||state.tab==="tl"||state.tab==="prog");
   document.querySelector(".legend").hidden = state.tab!=="tl";
-  document.querySelector(".toolbar").hidden = state.tab==="ind"||state.tab==="rod"||state.tab==="bi"||state.tab==="anim"||state.tab==="tab"||state.tab==="fc";
+  document.querySelector(".toolbar").hidden = state.tab==="ind"||state.tab==="pxr"||state.tab==="rod"||state.tab==="bi"||state.tab==="anim"||state.tab==="tab"||state.tab==="fc";
   document.body.classList.toggle("bi-mode", state.tab==="bi");
+  document.body.classList.toggle("pxr-mode", state.tab==="pxr");
   try{ localStorage.setItem("iveco.tab",state.tab);}catch(e){}
   render();
 });
